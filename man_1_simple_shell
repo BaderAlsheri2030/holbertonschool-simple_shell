@@ -1,0 +1,11 @@
+.TH HSH 1
+.SH NAME
+hsh \- simple UNIX command interpreter
+.SH SYNOPSIS
+.B ./hsh
+.SH DESCRIPTION
+A simple shell written in C designed to read and execute commands.
+.SH EXAMPLES
+.B /bin/ls
+.SH AUTHORS
+Lina Alrashed and Bader Alshehri.
