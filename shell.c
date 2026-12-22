@@ -1,4 +1,5 @@
 #define _POSIX_C_SOURCE 200809L
+#include "shell.h"
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,7 +11,31 @@
 extern char **environ;
 
 /**
+ * command_error - Display a command error.
+ * @name: Shell program name.
+ * @number: Input line number.
+ * @command: Command name.
+ * @error: Error number.
+ *
+ * Return: Appropriate exit status.
+ */
+static int command_error(char *name, unsigned long number,
+			 char *command, int error)
+{
+	if (error == ENOENT || error == ENOTDIR)
+	{
+		fprintf(stderr, "%s: %lu: %s: not found\n",
+			name, number, command);
+		return (127);
+	}
+	fprintf(stderr, "%s: %lu: %s: %s\n",
+		name, number, command, strerror(error));
+	return (error == ENOMEM ? 1 : 126);
+}
+
+/**
  * execute - Run a command in a child process.
+ * @path: Resolved executable path.
  * @args: Command and argument vector.
  * @line: Input buffer owned by the shell.
  * @name: Shell program name.
@@ -18,11 +43,11 @@ extern char **environ;
  *
  * Return: Command exit status.
  */
-static int execute(char **args, char *line, char *name,
+static int execute(char *path, char **args, char *line, char *name,
 		   unsigned long number)
 {
 	pid_t pid, result;
-	int status, error;
+	int status;
 
 	pid = fork();
 	if (pid == -1)
@@ -32,17 +57,12 @@ static int execute(char **args, char *line, char *name,
 	}
 	if (pid == 0)
 	{
-		execve(args[0], args, environ);
-		error = errno;
-		if (error == ENOENT || error == ENOTDIR)
-			fprintf(stderr, "%s: %lu: %s: not found\n",
-				name, number, args[0]);
-		else
-			fprintf(stderr, "%s: %lu: %s: %s\n",
-				name, number, args[0], strerror(error));
+		execve(path, args, environ);
+		status = command_error(name, number, args[0], errno);
+		free(path);
 		free(args);
 		free(line);
-		_exit(error == ENOENT || error == ENOTDIR ? 127 : 126);
+		_exit(status);
 	}
 	do {
 		result = waitpid(pid, &status, 0);
@@ -110,6 +130,7 @@ static int handle_line(char *line, char *name,
 		       unsigned long number, int status)
 {
 	char **args = split_line(line);
+	char *path;
 
 	if (args == NULL)
 	{
@@ -117,7 +138,16 @@ static int handle_line(char *line, char *name,
 		return (1);
 	}
 	if (args[0] != NULL)
-		status = execute(args, line, name, number);
+	{
+		path = resolve_path(args[0]);
+		if (path == NULL)
+			status = command_error(name, number, args[0], errno);
+		else
+		{
+			status = execute(path, args, line, name, number);
+			free(path);
+		}
+	}
 	free(args);
 	return (status);
 }
