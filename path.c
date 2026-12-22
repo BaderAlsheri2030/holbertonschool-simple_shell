@@ -6,8 +6,6 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-extern char **environ;
-
 /**
  * get_path - Find PATH in the environment.
  *

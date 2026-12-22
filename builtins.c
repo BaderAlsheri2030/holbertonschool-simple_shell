@@ -1,8 +1,6 @@
 #include "shell.h"
 #include <stdio.h>
 
-extern char **environ;
-
 /**
  * print_environment - Print the current environment.
  *

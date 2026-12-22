@@ -8,8 +8,6 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-extern char **environ;
-
 /**
  * command_error - Display a command error.
  * @name: Shell program name.
