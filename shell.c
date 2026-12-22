@@ -145,6 +145,12 @@ static int handle_line(char *line, char *name,
 			free(line);
 			exit(status);
 		}
+		if (strcmp(args[0], "env") == 0)
+		{
+			status = print_environment();
+			free(args);
+			return (status);
+		}
 		path = resolve_path(args[0]);
 		if (path == NULL)
 			status = command_error(name, number, args[0], errno);
