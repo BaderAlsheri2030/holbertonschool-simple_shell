@@ -4,8 +4,33 @@ hsh \- simple UNIX command interpreter
 .SH SYNOPSIS
 .B ./hsh
 .SH DESCRIPTION
-A simple shell written in C designed to read and execute commands.
+A simple shell implemented in C that reads commands and executes
+external programs with their arguments.
+It supports interactive and non-interactive modes.
+.SH FEATURES
+The shell searches PATH for executable commands and reports errors.
+It accepts absolute and relative executable paths.
+.SH BUILT-IN COMMANDS
+.TP
+.B exit
+Terminates the shell with the previous command status.
+.TP
+.B env
+Prints the current environment.
 .SH EXAMPLES
-.B /bin/ls
+.B ./hsh
+.PP
+.B ls -l
+.PP
+.B /bin/pwd
+.PP
+.B echo "ls" | ./hsh
+.SH EXIT STATUS
+Returns the last command status.
+An executable that cannot be found returns 127.
+An executable that cannot be executed returns 126.
+.SH LIMITATIONS
+Pipes, redirections, quoting, variable expansion and advanced
+shell syntax are not implemented.
 .SH AUTHORS
 Lina Alrashed and Bader Alshehri.
