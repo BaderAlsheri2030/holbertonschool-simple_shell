@@ -139,6 +139,12 @@ static int handle_line(char *line, char *name,
 	}
 	if (args[0] != NULL)
 	{
+		if (strcmp(args[0], "exit") == 0)
+		{
+			free(args);
+			free(line);
+			exit(status);
+		}
 		path = resolve_path(args[0]);
 		if (path == NULL)
 			status = command_error(name, number, args[0], errno);
