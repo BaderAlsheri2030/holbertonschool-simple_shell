@@ -88,14 +88,19 @@ static char **split_line(char *line)
 	char *cursor = line, *token;
 	char **args;
 	size_t count = 0, i = 0;
+	int in_word = 0;
 
 	while (*cursor)
 	{
-		cursor += strspn(cursor, " \t\r\n");
-		if (*cursor == '\0')
-			break;
-		count++;
-		cursor += strcspn(cursor, " \t\r\n");
+		if (*cursor == ' ' || *cursor == '\t' ||
+		    *cursor == '\r' || *cursor == '\n')
+			in_word = 0;
+		else if (!in_word)
+		{
+			count++;
+			in_word = 1;
+		}
+		cursor++;
 	}
 	if (count >= (size_t)-1 / sizeof(*args))
 	{
