@@ -11,17 +11,16 @@ extern char **environ;
 
 /**
  * execute - Run a command in a child process.
- * @command: Executable name or path.
+ * @args: Command and argument vector.
  * @line: Input buffer owned by the shell.
  * @name: Shell program name.
  * @number: Input line number.
  *
  * Return: Command exit status.
  */
-static int execute(char *command, char *line, char *name,
+static int execute(char **args, char *line, char *name,
 		   unsigned long number)
 {
-	char *args[2];
 	pid_t pid, result;
 	int status, error;
 
@@ -33,16 +32,15 @@ static int execute(char *command, char *line, char *name,
 	}
 	if (pid == 0)
 	{
-		args[0] = command;
-		args[1] = NULL;
-		execve(command, args, environ);
+		execve(args[0], args, environ);
 		error = errno;
 		if (error == ENOENT || error == ENOTDIR)
 			fprintf(stderr, "%s: %lu: %s: not found\n",
-				name, number, command);
+				name, number, args[0]);
 		else
 			fprintf(stderr, "%s: %lu: %s: %s\n",
-				name, number, command, strerror(error));
+				name, number, args[0], strerror(error));
+		free(args);
 		free(line);
 		_exit(error == ENOENT || error == ENOTDIR ? 127 : 126);
 	}
@@ -62,6 +60,69 @@ static int execute(char *command, char *line, char *name,
 }
 
 /**
+ * split_line - Split input into a null-terminated argument vector.
+ * @line: Writable input buffer.
+ *
+ * Return: Allocated argument vector or NULL on failure.
+ */
+static char **split_line(char *line)
+{
+	char *cursor = line, *token;
+	char **args;
+	size_t count = 0, i = 0;
+
+	while (*cursor)
+	{
+		cursor += strspn(cursor, " \t\r\n");
+		if (*cursor == '\0')
+			break;
+		count++;
+		cursor += strcspn(cursor, " \t\r\n");
+	}
+	if (count >= (size_t)-1 / sizeof(*args))
+	{
+		errno = ENOMEM;
+		return (NULL);
+	}
+	args = malloc((count + 1) * sizeof(*args));
+	if (args == NULL)
+		return (NULL);
+	token = strtok(line, " \t\r\n");
+	while (token != NULL)
+	{
+		args[i++] = token;
+		token = strtok(NULL, " \t\r\n");
+	}
+	args[i] = NULL;
+	return (args);
+}
+
+/**
+ * handle_line - Parse and execute a single input line.
+ * @line: Input buffer.
+ * @name: Shell program name.
+ * @number: Input line number.
+ * @status: Previous exit status.
+ *
+ * Return: Updated exit status.
+ */
+static int handle_line(char *line, char *name,
+		       unsigned long number, int status)
+{
+	char **args = split_line(line);
+
+	if (args == NULL)
+	{
+		perror(name);
+		return (1);
+	}
+	if (args[0] != NULL)
+		status = execute(args, line, name, number);
+	free(args);
+	return (status);
+}
+
+/**
  * main - Read and execute commands until end of input.
  * @argc: Argument count.
  * @argv: Argument vector.
@@ -70,7 +131,7 @@ static int execute(char *command, char *line, char *name,
  */
 int main(int argc, char **argv)
 {
-	char *line = NULL, *command;
+	char *line = NULL;
 	size_t capacity = 0;
 	unsigned long number = 0;
 	int status = 0, interactive = isatty(STDIN_FILENO);
@@ -96,9 +157,7 @@ int main(int argc, char **argv)
 			break;
 		}
 		number++;
-		command = strtok(line, " \t\r\n");
-		if (command != NULL)
-			status = execute(command, line, argv[0], number);
+		status = handle_line(line, argv[0], number, status);
 	}
 	free(line);
 	return (status);
